@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+.venv/
+.env
+.pytest_cache/
+.ruff_cache/
+runs/
+output/
+data/
+train/
+vakra/

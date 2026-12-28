@@ -1,0 +1,58 @@
+{
+ "2": {
+  "answers": 1576,
+  "calls_in_last_turn": {
+   "1": 1576
+  },
+  "sources": {
+   "apis": 1576
+  }
+ },
+ "3": {
+  "answers": 339,
+  "calls_in_last_turn": {
+   "1": 8,
+   "2": 306,
+   "3": 25
+  },
+  "sources": {
+   "apis": 339
+  }
+ },
+ "4": {
+  "answers": 789,
+  "calls_in_last_turn": {
+   "0": 120,
+   "1": 642,
+   "2": 12,
+   "3": 15
+  },
+  "sources": {
+   "apis": 646,
+   "apis+documents": 23,
+   "no tool": 120
+  },
+  "by_rule": {
+   "free": {
+    "apis": 416,
+    "apis+documents": 13
+   },
+   "no_documents": {
+    "apis": 40
+   },
+   "no_documents_on_topic": {
+    "apis": 125,
+    "apis+documents": 3
+   },
+   "only_documents": {
+    "no tool": 58
+   },
+   "only_documents_on_topic": {
+    "apis": 65,
+    "apis+documents": 7,
+    "no tool": 62
+   }
+  },
+  "no_tool_and_refused": 120
+ }
+}
