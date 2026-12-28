@@ -23,7 +23,7 @@ def describe(tool):
     return " ".join([tool.name, tool.name, tool.description, *fields, *(str(f.get("description", "")) for f in fields.values())])
 
 
-def shortlist(question, tools, k=20, k1=1.5, b=0.75):
+def shortlist(question, tools, k=80, k1=1.5, b=0.75):
     """The k best matching tools, best first. Document retrievers always stay: their names say little."""
     if len(tools) <= k:
         return list(tools)

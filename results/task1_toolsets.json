@@ -1,0 +1,25 @@
+{
+ "server_table": {
+  "questions": 2085,
+  "domains": 55,
+  "questions_with_column_tools": 600,
+  "of_these_other_tables_than_the_first_question": 523
+ },
+ "training": {
+  "answers": 1324,
+  "in_server_table": 0,
+  "calls_per_answer": {
+   "2": 7,
+   "3": 512,
+   "4": 477,
+   "5": 189,
+   "6": 72,
+   "7": 36,
+   "8": 13,
+   "9": 14,
+   "10": 1,
+   "11": 2,
+   "12": 1
+  }
+ }
+}

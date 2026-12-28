@@ -60,6 +60,16 @@ def test_bridge_runs_an_async_tool_and_reports_calls():
     assert "h1" in model.last[0]["content"] and model.last[1]["content"] == "Hi"
 
 
+def test_tools_are_read_again_for_every_question_in_task_1():
+    async def refresh():
+        return [FakeTool("get_goals")]
+
+    model = Model()
+    agent = make_agent_class(object, Response, refresh)(model, [FakeTool("old_tool")])
+    answer = asyncio.run(agent.run("How many goals?"))
+    assert model.tools == ["get_goals"] and answer.content == "7"
+
+
 @pytest.mark.skipif("VAKRA_DIR" not in os.environ, reason="set VAKRA_DIR to a VAKRA checkout with its dependencies installed")
 def test_the_real_runner_accepts_our_agent():
     code = f"""
@@ -73,6 +83,25 @@ agent = runner._get_agent(4, Model(), [FakeTool("get_goals")], 0, None)
 assert isinstance(agent, runner.LangGraphReActAgent)
 answer = asyncio.run(agent.run(input="How many goals?", additional_instructions=None))
 assert answer.content == "7" and answer.tool_calls[0]["tool_name"] == "get_goals"
+
+class Session:  # the server switches its tools between two questions of task 1
+    names = ["old_tool"]
+    async def list_tools(self):
+        from types import SimpleNamespace as N
+        return N(tools=[N(name=n, description="d", inputSchema=FakeTool.args_schema) for n in self.names])
+    async def call_tool(self, name, arguments):
+        from types import SimpleNamespace as N
+        return N(content=[N(type="text", text="7")], isError=False)
+
+async def two_questions():
+    session = Session()
+    tools = await runner.MCPToolWrapper(session).get_tools()
+    model = Model()
+    agent = runner._get_agent(1, model, tools, 0, None)
+    session.names = ["get_goals"]
+    answer = await agent.run("How many goals?")
+    return model.tools, answer.content
+assert asyncio.run(two_questions()) == (["get_goals"], "7")
 print("ok")
 """
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=110)

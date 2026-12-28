@@ -40,10 +40,10 @@ class Reply:
 class Settings:
     """Each part can be switched off, so its effect can be measured alone."""
     enforce_policy: bool = True
-    shortlist_size: int = 20      # 0 shows every tool
+    shortlist_size: int = 80      # 0 shows every tool. 20 hides a needed tool too often: results/shortlist_recall.json
     check_arguments: bool = True
     refuse_without_evidence: bool = True
-    max_calls: int = 12           # the official judge reads at most the last 20 tool results
+    max_calls: int = 15           # training answers need up to 12; the official judge reads at most the last 20 results
 
 
 @dataclass

@@ -1,6 +1,6 @@
-"""Run our agent inside VAKRA's own runner. NOT RUN YET on the benchmark; see docs/PLAN.md.
+"""Run our agent on all four tasks, inside VAKRA's own runner. NOT RUN YET on the benchmark; see docs/PLAN.md.
 
-  python scripts/run_vakra.py --vakra FOLDER/vakra --capability 4 --domain airline --max-samples 5 \\
+  python scripts/run_vakra.py --vakra FOLDER/vakra --task 1 2 3 4 --max-samples 1 \\
       --model MODEL_NAME --base-url http://localhost:8000/v1 --arm full
 
 Needs: the VAKRA containers with their data, and a chat server that speaks the OpenAI format.
@@ -24,28 +24,42 @@ from vakra_agent.records import check_records  # noqa: E402
 ARMS = {  # one part at a time, so each effect can be measured; "official" is VAKRA's own agent
     "plain": Settings(False, 0, False, False),
     "policy": Settings(True, 0, False, True),
-    "shortlist": Settings(False, 20, False, False),
+    "shortlist": Settings(False, 80, False, False),
     "arguments": Settings(False, 0, True, False),
     "full": Settings(),
 }
 
 
 def connect(vakra, arm):
-    """Import VAKRA's runner and make it build our agent."""
+    """Import VAKRA's runner and make it build our agent. For task 1, the tool list is read again for every question."""
     os.chdir(vakra)  # VAKRA finds its data and config relative to its own folder
     sys.path.insert(0, str(vakra))
     import benchmark_runner as runner
     from agents.agent_interface import AgentResponse
 
-    agent_class = make_agent_class(runner.LangGraphReActAgent, AgentResponse)
-    runner._get_agent = lambda capability_id, llm, tools, *_, **__: agent_class(llm, tools, ARMS[arm])
+    current = {}
+
+    class Wrapper(runner.MCPToolWrapper):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            current["wrapper"] = self
+
+    async def refresh():
+        current["wrapper"]._tools_cache = None
+        return await current["wrapper"].get_tools()
+
+    def build(capability_id, llm, tools, *_, **__):
+        agent_class = make_agent_class(runner.LangGraphReActAgent, AgentResponse, refresh if capability_id == 1 else None)
+        return agent_class(llm, tools, ARMS[arm])
+
+    runner.MCPToolWrapper, runner._get_agent = Wrapper, build
     return runner
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--vakra", type=Path, required=True)
-    parser.add_argument("--capability", type=int, choices=(1, 2, 3, 4), default=4)
+    parser.add_argument("--task", type=int, nargs="+", choices=(1, 2, 3, 4), default=[1, 2, 3, 4])
     parser.add_argument("--domain", action="append")
     parser.add_argument("--max-samples", type=int)
     parser.add_argument("--model", default="none")
@@ -54,20 +68,20 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "runs")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    out = args.out.resolve() / f"task{args.capability}_{args.arm}"
+    base = args.out.resolve()
     runner = connect(args.vakra.resolve(), args.arm)
     if args.check:
         print("connected: VAKRA's runner builds our agent. Nothing was run.")
         return
     model = ChatModel(args.model, args.base_url)
     runner.create_llm = lambda **_: model
-    config = runner.load_mcp_config(runner.DEFAULT_MCP_CONFIG)[args.capability]
-    asyncio.run(runner.run_capability(args.capability, config, output_dir=str(out), domains=args.domain, max_samples_per_domain=args.max_samples))
-    problems = []
-    for file in sorted(out.glob("*.json")):
-        if not file.name.endswith("_tools.json"):
-            problems += [f"{file.name}: {p}" for p in check_records(json.loads(file.read_text(encoding="utf-8")))]
-    print("\n".join(problems) or f"result files in {out} have the right format")
+    configs = runner.load_mcp_config(runner.DEFAULT_MCP_CONFIG)
+    for task in args.task:
+        out = base / f"task{task}_{args.arm}"
+        asyncio.run(runner.run_capability(task, configs[task], output_dir=str(out), domains=args.domain, max_samples_per_domain=args.max_samples))
+        files = [f for f in sorted(out.glob("*.json")) if not f.name.endswith("_tools.json")]
+        problems = [f"{f.name}: {p}" for f in files for p in check_records(json.loads(f.read_text(encoding="utf-8")))]
+        print("\n".join(problems) or f"task {task}: {len(files)} result files in {out}, the format is right")
 
 
 if __name__ == "__main__":

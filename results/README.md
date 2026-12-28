@@ -3,5 +3,7 @@
 | File | What it holds | Real or made up | Rebuild with |
 |---|---|---|---|
 | `train_profile.json` | How many tool calls and which sources the public training answers of tasks 2, 3 and 4 use, and how tool rules change that | **real data, counted. No model was run** | `bash scripts/get_vakra.sh ../work questions`, then `python scripts/profile_train.py --data ../work/train --chart` |
+| `shortlist_recall.json` | How often the needed tools are in the shortlist, tasks 2 to 4 | **real questions and tool lists. No model was run** | `python scripts/shortlist_recall.py --vakra ../work/vakra --data ../work/train --chart` |
+| `task1_toolsets.json` | How often the tables, and so the tools, change between task 1 questions; calls per answer | **real data, counted. No server was run** | `python scripts/task1_toolsets.py --vakra ../work/vakra --data ../work/train` |
 
 There is **no benchmark score** here yet. The chart `docs/figures/demo.png` comes from a made-up library and a pretend model.

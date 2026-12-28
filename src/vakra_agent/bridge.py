@@ -28,8 +28,18 @@ class _Threaded:
         return _text(future.result())
 
 
-def make_agent_class(runner_agent, response_class):
-    """A subclass of the runner's agent, because the runner checks the type and sets two fields on it."""
+HANDLES = """The data is on the server, not in this text. You work with names of tables, called handles.
+Start with the handle: {handle}
+Pass a handle as the data argument of a tool. Each tool returns a new handle or a value; use the new handle in the next call.
+What the first table looks like: {peek}"""
+
+
+def make_agent_class(runner_agent, response_class, refresh=None):
+    """A subclass of the runner's agent, because the runner checks the type and sets two fields on it.
+
+    `refresh`: async function that returns the current tools. Task 1 needs it: its server switches between two sets of
+    tools from question to question, and the runner reads the list only once per domain.
+    """
 
     class VakraAgent(runner_agent):
         def __init__(self, model, tools, settings=None):
@@ -45,7 +55,10 @@ def make_agent_class(runner_agent, response_class):
                 turns = [{"role": m.role, "content": m.content} for m in input if m.role in ("user", "assistant")]
                 last = max(i for i, m in enumerate(turns) if m["role"] == "user")
                 question, history = turns[last]["content"], turns[:last]
-            context = f"The data is loaded under the handle: {self._initial_data_handle}\n{self._initial_data_peek}" if self._initial_data_handle else ""
+            handle = self._initial_data_handle
+            context = HANDLES.format(handle=handle, peek=self._initial_data_peek) if handle else ""
+            if refresh is not None:
+                self._tools = [t for t in await refresh() if t.name != "get_data"]
             tools = [Tool(t.name, t.description or "", _schema(t)) for t in self._tools]
             call = _Threaded({t.name: t for t in self._tools}, asyncio.get_running_loop())
             agent = Agent(self._model, tools, call, self._settings)

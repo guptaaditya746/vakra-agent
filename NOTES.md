@@ -73,6 +73,18 @@ flowchart LR
 
 **BM25** gives points for shared words. Rare words count more, and long descriptions are punished a little. It needs no model and no download. Its weakness: it does not know that "soccer" and "football" can mean the same.
 
+**How many tools should the model see?** I first planned 20. Then I measured how often all needed tools are in the list:
+
+![Shortlist](docs/figures/shortlist.png)
+
+| Task | 20 tools shown | 40 | 80 |
+|---|---:|---:|---:|
+| 2 | 88% | 95% | 99% |
+| 3 | 64% | 85% | 97% |
+| 4 | 79% | 92% | 98% |
+
+With 20 tools, a third of the task 3 questions would be lost before the model starts. So I use 80. The second call of a chain often shares few words with the question, which is why task 3 is hardest.
+
 ### 4c. Argument check
 
 | The model sends | What happens |
@@ -112,6 +124,24 @@ sequenceDiagram
 - My agent knows nothing about VAKRA. Only `bridge.py` does. So I can test the agent in milliseconds, without containers.
 - **The runner is async, my model client is not.** The agent runs in its own thread, and tool calls go back to the runner's event loop.
 - Their code is under a non-commercial licence, so I download it at a fixed commit and do not copy it.
+
+### The task 1 trap: a tool list that gets old
+
+```mermaid
+sequenceDiagram
+    participant R as Runner
+    participant S as Task 1 server
+    R->>S: which tools? (once per domain)
+    S-->>R: tools for question 1
+    R->>S: load question 2, other tables
+    Note over S: tools change
+    Note over R: still holds the old list
+    R->>S: our fix: ask again for every question
+```
+
+- Some task 1 questions get one tool per table column, such as "get player names". Other tables mean other tools.
+- For 523 of 600 such questions, the tables differ from those of the first question in the domain.
+- I found this by reading their code. I have not seen it in a real run yet, so I say "should", not "does".
 
 ## 6. Limits
 
@@ -177,7 +207,7 @@ BM25 compares words. Rare shared words give many points, common words few. It is
 **8. What can go wrong with a shortlist?**
 <details><summary>Model answer</summary>
 
-It can hide the right tool, and then the question is lost. So I measure recall: how often is the right tool among the 20? In multi-step questions it is harder, because the second tool may not match the words of the question at all.
+It can hide the right tool, and then the question is lost. So I measure recall: how often are all needed tools in the list? With 20 tools it was 88% in task 2 but only 64% in task 3, so I went to 80. In multi-step questions it is harder, because the second tool may not match the words of the question at all.
 
 </details>
 
@@ -191,7 +221,7 @@ I repair only when there is one clear meaning, like the text "2018" for a number
 **10. How do you stop an endless loop?**
 <details><summary>Model answer</summary>
 
-Three limits. At most 12 tool calls. The same call with the same arguments is not sent twice. And after the last allowed call the model gets no tools, so it must answer. A test with a model that never stops checks this.
+Three limits. At most 15 tool calls; the longest training answer needs 12. The same call with the same arguments is not sent twice. And after the last allowed call the model gets no tools, so it must answer. A test with a model that never stops checks this.
 
 </details>
 
@@ -230,6 +260,20 @@ Their runner is asynchronous and checks the type of the agent. My agent is simpl
 
 </details>
 
+**16. Tell me about a problem you found by reading code.**
+<details><summary>Model answer</summary>
+
+In task 1 the server changes its tools from question to question, but the benchmark's runner reads the tool list only once per domain. I counted how often this matters: for 523 of 600 questions with column tools, the tables differ from the first question. So my bridge reads the list again for each question. A test with a stand-in server that switches its tools checks this. I still have to confirm it with the real server.
+
+</details>
+
+**17. You take part in all four tasks. How do you decide where to work first?**
+<details><summary>Model answer</summary>
+
+The final score is the plain average, so one more point counts the same in every task. I look for the biggest loss that is cheap to fix. Task 4 has the refusals, where published scores are very low. In task 3, a short tool list alone would have cost a third of the questions, and changing one number fixed most of it. After the first small run I will count errors by type and decide again.
+
+</details>
+
 ## 8. Interview kit
 
 **60-second pitch** (practise it, then use your own words)
@@ -243,6 +287,7 @@ Their runner is asynchronous and checks the type of the agent. My agent is simpl
 
 - Built a tool-calling agent in plain Python that enforces written tool-use rules in code, validates and repairs tool arguments, and refuses to answer without evidence.
 - Analysed the public VAKRA training data and found that a third of the 360 dialogues with a tool-use rule (120 of 789 in total) require a refusal.
+- Measured tool retrieval on 2,580 public questions before any model run and raised the coverage of needed tools in multi-step questions from 64% to 97% by changing the list size.
 - Connected the agent to IBM's asynchronous benchmark runner through one small bridge, with tests that need no model and no containers.
 - Wrote an experiment plan with success rules, a split by domain and paired intervals before the first run.
 

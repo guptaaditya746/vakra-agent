@@ -17,7 +17,7 @@ So this agent does not hope that the model remembers the rule. **It enforces the
 ```mermaid
 flowchart LR
     Q["Question<br/>+ rule"] --> P["1 Rule in code<br/>remove forbidden tools"]
-    P --> S["2 Shortlist<br/>show the best 20 tools"]
+    P --> S["2 Shortlist<br/>show the best 80 tools"]
     S --> M["Model<br/>picks one tool"]
     M --> A["3 Argument check<br/>repair or explain"]
     A --> T["Tool"]
@@ -34,6 +34,31 @@ flowchart LR
 | **4 Evidence check** | Some models [answered from memory](https://huggingface.co/blog/ibm-research/vakra-benchmark-analysis) and skipped the tool |
 
 Each part can be switched off, so its effect can be measured alone. If these parts really help is **not known yet**.
+
+## Ready for all four tasks
+
+We take part in **all four tasks**. The final score is their plain average, so each one counts for a quarter.
+
+| Task | What is hard | What the agent does | Checked so far |
+|---|---|---|---|
+| **1 API chaining** | 2 to 12 calls in a row; the tools can change with the question | Reads the tool list again for every question, passes on the name of each new table | Tool switch tested inside VAKRA's runner, with a stand-in server |
+| **2 Tool selection** | Up to 283 tools in one domain | Shows the best 80 | Right tool in the list: 99% |
+| **3 Multi-hop** | The result of one call feeds the next | One call at a time, arguments checked | All needed tools in the list: 97% |
+| **4 Multi-hop, multi-source** | Tools, documents and a written rule | Rule in code, evidence check | Every rule in the 789 training dialogues is understood |
+
+**Two problems we found before any run:**
+
+- **A list of 20 tools was too short.** We first planned to show 20 tools. That hides a needed tool in a third of the task 3 questions, so we now show 80.
+- **A tool list can be out of date in task 1.** VAKRA's runner reads the list once per domain. For 523 of 600 questions with column tools, the tables differ from those of the first question,
+  so the tools should differ too. We found this by reading the code and counting; we have not seen it in a real run.
+
+<p align="center"><img src="docs/figures/shortlist.png" alt="Share of questions with every needed tool in the list, for list sizes from 5 to 80" width="85%"></p>
+
+| Task | 20 tools shown | 40 | 80 |
+|---|---:|---:|---:|
+| 2 | 88% | 95% | 99% |
+| 3 | 64% | 85% | 97% |
+| 4 | 79% | 92% | 98% |
 
 ## See it on one example
 
@@ -60,7 +85,7 @@ This shows what each part does. It does **not** show how good a real agent is.
 ```bash
 pip install -e ".[dev]"
 python scripts/demo.py                                      # the seven cases, one second, no AI model
-ruff check . && pytest -q                                   # 34 tests; 1 needs a VAKRA checkout and is skipped
+ruff check . && pytest -q                                   # 38 tests; 1 needs a VAKRA checkout and is skipped
 bash scripts/get_vakra.sh ../work questions                 # VAKRA at a fixed commit, outside this repo
 python scripts/profile_train.py --data ../work/train        # rebuild the counts in the first chart
 ```
@@ -72,6 +97,7 @@ The main run, step by step, with its success rules: [docs/PLAN.md](docs/PLAN.md)
 - **No benchmark result.** Nothing here shows that the agent is better than VAKRA's own agent.
 - **The first chart shows training answers.** The test set may have another mix.
 - **Refusing is easy to overdo.** An agent that refuses too early loses questions it could answer. The plan measures this.
+- **The list size was chosen on all public training questions.** The plan checks it again on domains that were not used for choosing.
 - **The topic check needs a model,** and the model can be wrong.
 
 Sources and licences: [NOTICE.md](NOTICE.md). Independent student project, not connected to IBM.
