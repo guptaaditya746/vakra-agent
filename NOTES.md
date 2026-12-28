@@ -143,6 +143,21 @@ sequenceDiagram
 - For 523 of 600 such questions, the tables differ from those of the first question in the domain.
 - I found this by reading their code. I have not seen it in a real run yet, so I say "should", not "does".
 
+### Watching a run live
+
+```mermaid
+flowchart LR
+    A["One question<br/>finished"] --> B["Counter:<br/>running averages"]
+    B --> C["W&B: one run per<br/>task and arm"]
+    C --> D["Blocked calls going up?<br/>Look at the tool names"]
+    C --> E["Refused going up?<br/>Look at the shortlist"]
+    C --> F["Seconds going up?<br/>Look at the model server"]
+```
+
+- Switched on with `--wandb`. It sends counts and times only: no question, no answer, no tool result.
+- **It does not show accuracy.** The official judge scores the files after the run. Few blocked calls do not mean right answers.
+- A crash is counted, and then the runner handles it as before. State: tested with pretend questions, not used in a benchmark run yet.
+
 ## 6. Limits
 
 - **No benchmark score.** I do not know if any part helps with a real model.
@@ -304,3 +319,4 @@ The final score is the plain average, so one more point counts the same in every
 | `check_arguments` | `arguments.py` | Repair clear slips, explain the rest |
 | `Agent.run` | `loop.py` | The loop and its limits |
 | `VakraAgent.run` | `bridge.py` | From their objects to mine and back, across two event loops |
+| `Counter.add` | `dashboard.py` | Running averages after every question, numbers only |

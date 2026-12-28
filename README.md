@@ -85,12 +85,13 @@ This shows what each part does. It does **not** show how good a real agent is.
 ```bash
 pip install -e ".[dev]"
 python scripts/demo.py                                      # the seven cases, one second, no AI model
-ruff check . && pytest -q                                   # 38 tests; 1 needs a VAKRA checkout and is skipped
+ruff check . && pytest -q                                   # 40 tests; 1 needs a VAKRA checkout and is skipped
 bash scripts/get_vakra.sh ../work questions                 # VAKRA at a fixed commit, outside this repo
 python scripts/profile_train.py --data ../work/train        # rebuild the counts in the first chart
 ```
 
-The main run, step by step, with its success rules: [docs/PLAN.md](docs/PLAN.md).
+The main run, step by step, with its success rules: [docs/PLAN.md](docs/PLAN.md). Add `--wandb` to watch it live on Weights & Biases
+(`pip install -e ".[track]"`). It sends counts and times only, never a question or an answer.
 
 ## Limits
 

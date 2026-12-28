@@ -4,6 +4,7 @@
       --model MODEL_NAME --base-url http://localhost:8000/v1 --arm full
 
 Needs: the VAKRA containers with their data, and a chat server that speaks the OpenAI format.
+`--wandb` shows counts and times live on Weights & Biases (never questions or answers).
 `--check` stops after everything is connected on our side: no container, no model and no data are needed.
 """
 import argparse
@@ -16,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from vakra_agent import dashboard  # noqa: E402
 from vakra_agent.bridge import make_agent_class  # noqa: E402
 from vakra_agent.loop import Settings  # noqa: E402
 from vakra_agent.model import ChatModel  # noqa: E402
@@ -30,7 +32,7 @@ ARMS = {  # one part at a time, so each effect can be measured; "official" is VA
 }
 
 
-def connect(vakra, arm):
+def connect(vakra, arm, on_result=None):
     """Import VAKRA's runner and make it build our agent. For task 1, the tool list is read again for every question."""
     os.chdir(vakra)  # VAKRA finds its data and config relative to its own folder
     sys.path.insert(0, str(vakra))
@@ -49,7 +51,7 @@ def connect(vakra, arm):
         return await current["wrapper"].get_tools()
 
     def build(capability_id, llm, tools, *_, **__):
-        agent_class = make_agent_class(runner.LangGraphReActAgent, AgentResponse, refresh if capability_id == 1 else None)
+        agent_class = make_agent_class(runner.LangGraphReActAgent, AgentResponse, refresh if capability_id == 1 else None, on_result)
         return agent_class(llm, tools, ARMS[arm])
 
     runner.MCPToolWrapper, runner._get_agent = Wrapper, build
@@ -66,10 +68,17 @@ def main():
     parser.add_argument("--base-url", default="http://localhost:8000/v1")
     parser.add_argument("--arm", choices=ARMS, default="full")
     parser.add_argument("--out", type=Path, default=ROOT / "runs")
+    parser.add_argument("--wandb", action="store_true")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     base = args.out.resolve()
-    runner = connect(args.vakra.resolve(), args.arm)
+    live = {}  # the W&B run and the counter of the current task
+
+    def on_result(result, seconds):
+        if live:
+            live["run"].log(live["counter"].add(result, seconds))
+
+    runner = connect(args.vakra.resolve(), args.arm, on_result)
     if args.check:
         print("connected: VAKRA's runner builds our agent. Nothing was run.")
         return
@@ -78,10 +87,17 @@ def main():
     configs = runner.load_mcp_config(runner.DEFAULT_MCP_CONFIG)
     for task in args.task:
         out = base / f"task{task}_{args.arm}"
+        if args.wandb:
+            config = {"task": task, "arm": args.arm, "model": args.model, "max_samples_per_domain": args.max_samples, **vars(ARMS[args.arm])}
+            live.update(run=dashboard.start(f"task {task}: {args.arm}, {args.model}", f"task {task}", config), counter=dashboard.Counter())
         asyncio.run(runner.run_capability(task, configs[task], output_dir=str(out), domains=args.domain, max_samples_per_domain=args.max_samples))
         files = [f for f in sorted(out.glob("*.json")) if not f.name.endswith("_tools.json")]
         problems = [f"{f.name}: {p}" for f in files for p in check_records(json.loads(f.read_text(encoding="utf-8")))]
         print("\n".join(problems) or f"task {task}: {len(files)} result files in {out}, the format is right")
+        if live:
+            live["run"].summary["format_problems"] = len(problems)
+            live.pop("run").finish()
+            live.clear()
 
 
 if __name__ == "__main__":

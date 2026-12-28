@@ -43,6 +43,7 @@ bash scripts/get_vakra.sh ../work questions                 # VAKRA at a fixed c
 python scripts/run_vakra.py --vakra ../work/vakra --check   # our agent fits into their runner (no data, no model)
 # then, in ../work/vakra: make download && make build && docker compose up -d
 python scripts/run_vakra.py --vakra ../work/vakra --task 1 2 3 4 --max-samples 1 --model NAME --base-url URL   # small run first
+# add --wandb to watch any run live: counts and times only
 ```
 
 ## Data split

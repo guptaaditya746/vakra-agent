@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 
 from vakra_agent.bridge import make_agent_class
-from vakra_agent.loop import Call, Reply
+from vakra_agent.dashboard import Counter
+from vakra_agent.loop import Call, Reply, Result
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -68,6 +69,26 @@ def test_tools_are_read_again_for_every_question_in_task_1():
     agent = make_agent_class(object, Response, refresh)(model, [FakeTool("old_tool")])
     answer = asyncio.run(agent.run("How many goals?"))
     assert model.tools == ["get_goals"] and answer.content == "7"
+
+
+def test_dashboard_gets_counts_and_never_text():
+    rows, counter = [], Counter()
+    agent_class = make_agent_class(object, Response, on_result=lambda result, seconds: rows.append(counter.add(result, seconds)))
+    asyncio.run(agent_class(Model(), [FakeTool("get_goals")]).run("How many goals?"))
+    broken = Model()
+    broken.replies = []  # the model fails, the runner must still see the error
+    with pytest.raises(IndexError):
+        asyncio.run(agent_class(broken, [FakeTool("get_goals")]).run("How many goals?"))
+    assert [r["questions"] for r in rows] == [1, 2] and rows[1]["crashed"] == 1
+    assert rows[0]["tool_calls_mean"] == 1 and rows[1]["tool_calls_mean"] == 0.5
+    assert all(isinstance(v, (int, float)) for r in rows for v in r.values())
+
+
+def test_dashboard_shares():
+    counter = Counter()
+    counter.add(Result("x", [], ["blocked: repeated call", "blocked: wrong arguments", "policy: free"], []), 1.0)
+    row = counter.add(Result("x", [], ["refused: no tool result supports an answer"], []), 3.0)
+    assert row["share_blocked"] == row["share_refused"] == 0.5 and row["share_repaired"] == 0 and row["seconds_mean"] == 2
 
 
 @pytest.mark.skipif("VAKRA_DIR" not in os.environ, reason="set VAKRA_DIR to a VAKRA checkout with its dependencies installed")

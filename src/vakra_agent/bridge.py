@@ -1,5 +1,6 @@
 """Plug our agent into VAKRA's own runner. VAKRA is imported from a separate checkout; none of its code is here."""
 import asyncio
+import time
 
 from .loop import Agent, Settings, Tool
 
@@ -34,11 +35,12 @@ Pass a handle as the data argument of a tool. Each tool returns a new handle or 
 What the first table looks like: {peek}"""
 
 
-def make_agent_class(runner_agent, response_class, refresh=None):
+def make_agent_class(runner_agent, response_class, refresh=None, on_result=None):
     """A subclass of the runner's agent, because the runner checks the type and sets two fields on it.
 
     `refresh`: async function that returns the current tools. Task 1 needs it: its server switches between two sets of
     tools from question to question, and the runner reads the list only once per domain.
+    `on_result`: called with (loop.Result or None, seconds) after every question, for the live dashboard.
     """
 
     class VakraAgent(runner_agent):
@@ -62,7 +64,12 @@ def make_agent_class(runner_agent, response_class, refresh=None):
             tools = [Tool(t.name, t.description or "", _schema(t)) for t in self._tools]
             call = _Threaded({t.name: t for t in self._tools}, asyncio.get_running_loop())
             agent = Agent(self._model, tools, call, self._settings)
-            result = await asyncio.to_thread(lambda: asyncio.run(agent.run(question, history, additional_instructions or "", context)))
+            result, started = None, time.monotonic()
+            try:
+                result = await asyncio.to_thread(lambda: asyncio.run(agent.run(question, history, additional_instructions or "", context)))
+            finally:  # a crash is counted too, and then handled by the runner as before
+                if on_result is not None:
+                    on_result(result, time.monotonic() - started)
             return response_class(
                 content=result.answer,
                 tool_calls=[{"tool_name": c.name, "arguments": c.arguments, "result": r} for c, r in result.calls],
