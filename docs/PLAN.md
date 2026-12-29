@@ -51,6 +51,7 @@ python scripts/run_vakra.py --vakra ../work/vakra --task 1 2 3 4 --max-samples 1
 
 The public training set has answers. We split it **by domain**, because questions of one domain share a database:
 half of the domains for choosing settings, the other half for one final check. The test set is used once.
+The two halves are fixed in `results/domain_split.json`; the order comes from a hash of the name, so nobody chose it.
 
 ## Experiments, in this order
 

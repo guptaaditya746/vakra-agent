@@ -1,0 +1,64 @@
+{
+ "development": [
+  "address",
+  "airline",
+  "app_store",
+  "beer_factory",
+  "book_publishing_company",
+  "books",
+  "codebase_comments",
+  "college_completion",
+  "disney",
+  "european_football_1",
+  "food_inspection",
+  "hockey",
+  "mental_health_survey",
+  "music_tracker",
+  "olympics",
+  "shakespeare",
+  "soccer_2016",
+  "talkingdata",
+  "trains",
+  "world_development_indicators"
+ ],
+ "untouched": [
+  "authors",
+  "bike_share_1",
+  "cars",
+  "citeseer",
+  "coinmarketcap",
+  "computer_student",
+  "cookbook",
+  "genes",
+  "ice_hockey_draft",
+  "image_and_language",
+  "law_episode",
+  "menu",
+  "mondial_geo",
+  "movie_platform",
+  "professional_basketball",
+  "restaurant",
+  "sales_in_weather",
+  "student_loan",
+  "university",
+  "world"
+ ],
+ "domains_per_task": {
+  "capability_1_bi_apis": {
+   "development": 18,
+   "untouched": 15
+  },
+  "capability_2_dashboard_apis": {
+   "development": 20,
+   "untouched": 20
+  },
+  "capability_3_multihop_reasoning": {
+   "development": 13,
+   "untouched": 15
+  },
+  "capability_4_multiturn": {
+   "development": 18,
+   "untouched": 18
+  }
+ }
+}
