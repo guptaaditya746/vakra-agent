@@ -177,6 +177,24 @@ sequenceDiagram
 - For 523 of 600 such questions, the tables differ from those of the first question in the domain.
 - I found this by reading their code. I have not seen it in a real run yet, so I say "should", not "does".
 
+### The join that blocked a run
+
+Before each task 1 question, VAKRA's server loads one joined table as a whole. One question joins colleges with yearly results by **US state** only.
+
+```mermaid
+flowchart LR
+    A["Colleges<br/>3,798 rows"] --> J{"Join on<br/>state"}
+    B["Results per state<br/>84,942 rows"] --> J
+    J --> C["Every pair in a state:<br/>6.7 million rows,<br/>77 columns"]
+    C -->|before| X["Three runs stuck<br/>for an hour"]
+    C -->|now: count first| Y["Refused in 0.1 seconds,<br/>next question goes on"]
+```
+
+- **Why nothing stopped it:** the runner limits the agent to 5 minutes per question, but not this loading step.
+- **The fix:** `scripts/guarded_task1.py` counts the rows first and refuses a table with more than 100 million cells. The question counts as failed.
+- **The price:** 26 of 1,324 training questions (2%) are refused. With more memory the limit can go up (`MAX_JOIN_CELLS`).
+- **For interviews:** "Check the size of a join before you load it. A key that is not unique on both sides multiplies the rows."
+
 ### Watching a run live
 
 ```mermaid
@@ -214,7 +232,7 @@ flowchart LR
 **What went wrong, and what it means**
 - **Refusals are the big weakness.** In tasks 2 and 3, no refusal was ever right, but the plain agent refused 61 of 195 and 69 of 105 questions. That is the next thing to fix.
 - **Multi-step questions are hard for a 7B model:** only 7% (plain) to 11% (everything on) right in task 3.
-- **Task 1 is incomplete.** Three versions got stuck in one huge table join, so I stopped the run. Task 1 has 60 to 120 questions per version, and task 2 has 155 to 195.
+- **Task 1 is incomplete.** Three versions got stuck in one huge table join, so I stopped the run. The cause is fixed now (section 5), but the run was not repeated. Task 1 has 60 to 120 questions per version, and task 2 has 155 to 195.
   Differences use only questions that both versions reached. The average over all four tasks is therefore not reported.
 - **Some questions failed technically** (14 to 16 of 147 in task 4), mostly because the text was longer than the model can read. They count as wrong.
 - **Our scoring is simple.** It checks names and numbers, not words such as "more" or "less".

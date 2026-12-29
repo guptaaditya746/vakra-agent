@@ -6,6 +6,7 @@ It rebuilds the folder layout of VAKRA's image with links, starts the two web se
 WORK/mcp_local.yaml for `scripts/run_vakra.py --mcp-config`. It stays in the foreground: Ctrl+C stops both servers.
 VAKRA's code is not changed. `--train-table` replaces one VAKRA config file (task 1) with a table for the training
 questions; `git checkout environment/configs` in the VAKRA folder brings the original back.
+Task 1 starts through scripts/guarded_task1.py, which refuses joins that do not fit into the memory.
 There is no isolation: the tool servers can read everything that your user can read.
 """
 import argparse
@@ -41,7 +42,7 @@ def config(vakra, python, rest_port, retriever_port):
               "RETRIEVER_BASE_URL": f"http://127.0.0.1:{retriever_port}"}
     rest, bpo = vakra / "environment/m3/rest/mcp_server.py", vakra / "environment/bpo/mcp/server.py"
     start = {
-        1: [str(python), "-m", "environment.m3.python_tools.mcp"],
+        1: [str(python), str(Path(__file__).resolve().with_name("guarded_task1.py"))],  # VAKRA's server plus a size limit for joins
         2: [str(python), str(rest)],
         3: ["/bin/sh", "-c", 'if [ "$MCP_DOMAIN" = bpo ]; then exec "$0" "$1"; else exec "$0" "$2"; fi', str(python), str(bpo), str(rest)],
         4: [str(python), str(vakra / "environment/retrievers/capability_4_mcp_server.py")],
