@@ -97,9 +97,9 @@ def test_the_real_runner_accepts_our_agent():
 import asyncio, sys
 sys.path[:0] = [{str(ROOT / 'scripts')!r}, {str(ROOT / 'tests')!r}]
 from pathlib import Path
-from run_vakra import connect
+from run_vakra import ARMS, connect
 from test_bridge import FakeTool, Model
-runner = connect(Path({os.environ['VAKRA_DIR']!r}).resolve(), "full")
+runner = connect(Path({os.environ['VAKRA_DIR']!r}).resolve(), ARMS['full'])
 agent = runner._get_agent(4, Model(), [FakeTool("get_goals")], 0, None)
 assert isinstance(agent, runner.LangGraphReActAgent)
 answer = asyncio.run(agent.run(input="How many goals?", additional_instructions=None))
