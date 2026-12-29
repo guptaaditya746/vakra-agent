@@ -7,5 +7,6 @@
 | `task1_toolsets.json` | How often the tables, and so the tools, change between task 1 questions; calls per answer | **real data, counted. No server was run** | `python scripts/task1_toolsets.py --vakra ../work/vakra --data ../work/train` |
 | `submit_check.json` | How often the submit check sends back a correct answer, and how often it catches a wrong number | **real answers, smallest files of each task. No model was run** | `python scripts/measure_submit_check.py --train ../work/train --chart` |
 | `domain_split.json` | Which training domains are for development and which stay untouched for the final check. Fixed on 29 December 2026, before any run with a real model | names only, order from a hash | `python scripts/split_domains.py --train ../work/train` |
+| `development.json` | First run with a real 7B model: right answers and paired differences for each version of the agent. Task 1 and part of task 2 are incomplete | **real model, development questions, our own scoring** | `python scripts/run_vakra.py` for each version, then `scripts/compare_arms.py` and `scripts/plot_development.py` |
 
-There is **no benchmark score** here yet. The chart `docs/figures/demo.png` comes from a made-up library and a pretend model.
+There is **no official benchmark score** here yet. The chart `docs/figures/demo.png` comes from a made-up library and a pretend model.

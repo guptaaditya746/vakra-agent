@@ -79,6 +79,8 @@ The two halves are fixed in `results/domain_split.json`; the order comes from a 
 - **Use:** the success rules above are applied, but a "yes" here only earns a place in the final check on the untouched domains.
 - **Known before the start:** one question per task was tried on the domain `disney`. It led to two new checks: a tool name used as a value (part of `arguments`),
   and giving up without any call (part of `submit`). `disney` stays in the development half.
+- **Result:** experiment 2 is a success, 3 and 4b are not proven. The run was stopped early: task 1 got stuck in one huge table join, and `arguments` on task 4 did not run.
+  Details: NOTES.md, section 5b.
 
 ## Risks
 

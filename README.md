@@ -4,13 +4,13 @@
 
 <p align="center"><i>Can a tool-using AI agent follow written rules, and say "I can not answer" when the rules leave it no way?</i></p>
 
-<p align="center"><img alt="SemEval 2027: Task 11" src="https://img.shields.io/badge/SemEval%202027-Task%2011-4c6ef5"> <img alt="status: prepared, main run not done" src="https://img.shields.io/badge/status-prepared,%20main%20run%20not%20done-orange"> <img alt="python: 3.11+" src="https://img.shields.io/badge/python-3.11+-3776ab"></p>
+<p align="center"><img alt="SemEval 2027: Task 11" src="https://img.shields.io/badge/SemEval%202027-Task%2011-4c6ef5"> <img alt="status: development run done, no official score" src="https://img.shields.io/badge/status-development%20run%20done,%20no%20official%20score-orange"> <img alt="python: 3.11+" src="https://img.shields.io/badge/python-3.11+-3776ab"></p>
 
 <p align="center"><img src="docs/figures/train_rules.png" alt="With the rule only use documents, the right answer is a refusal in 58 of 58 training questions" width="95%"></p>
 
 **TL;DR.** [VAKRA](https://github.com/IBM/vakra) tests agents on thousands of tools, and some questions come with a rule such as "do not use documents".
 We counted the public training answers: in **120 of 789** dialogues, the right answer is exactly *"I can not answer."*, and all 120 have a tool rule. That is a third of the 360 dialogues with a rule.
-So this agent does not hope that the model remembers the rule. **It enforces the rule in code.** The agent is built and tested; **it has no benchmark score yet.**
+So this agent does not hope that the model remembers the rule. **It enforces the rule in code.** With a real 7B model this gave **16 points more right answers** on development questions with a rule. **There is no official benchmark score yet.**
 
 **Preparing for an interview?** Read [NOTES.md](NOTES.md): every idea with a picture, and questions with answers.
 
@@ -35,7 +35,12 @@ flowchart LR
 | **3 Argument check** | The authors report many [wrong argument names and values](https://huggingface.co/blog/ibm-research/vakra-benchmark-analysis) |
 | **4 Evidence check** | Some models [answered from memory](https://huggingface.co/blog/ibm-research/vakra-benchmark-analysis) and skipped the tool |
 
-Each part can be switched off, so its effect can be measured alone. If these parts really help is **not known yet**.
+Each part can be switched off, so its effect can be measured alone. The first run with a real model:
+
+![Rules in code add 16 points on questions with a rule; the other checks are not proven](docs/figures/development.png)
+
+**Rules in code passed** the success rule we fixed before the run. **The argument check and the submit check are not proven.** Scored by our own fixed rules on development questions,
+not by the official judge. What failed, and which questions are missing, is in [NOTES.md, section 5b](NOTES.md#5b-first-run-with-a-real-model).
 
 ## Ready for all four tasks
 

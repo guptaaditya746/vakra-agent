@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from vakra_agent.submit import numbers  # noqa: E402
 
+POOLED = {"arguments": (1, 2), "submit": (1, 2, 3, 4)}  # the task sets named in the success rules of docs/PLAN.md
 TASKS = {1: "bi_apis", 2: "dashboard_apis", 3: "multihop_reasoning", 4: "multiturn"}
 
 
@@ -85,6 +86,7 @@ def main():
     args = parser.parse_args()
     domains = json.loads((ROOT / "results/domain_split.json").read_text())[args.side]
     result = {"what": f"{args.side} domains, scored by fixed rules, not by the official judge", "interval_level": args.level, "tasks": {}}
+    pools = {arm: {} for arm in POOLED}
     for task in TASKS:
         marks = {}
         for folder in sorted(args.runs.glob(f"task{task}_*")):
@@ -100,6 +102,8 @@ def main():
                          "refusal_was_right": sum(x[3] and x[5] for x in m.values()), "failed": sum(not x[4] for x in m.values())}
             if arm != "plain" and "plain" in marks:
                 both = [u for u in m if u in marks["plain"]]
+                for u in both if task in POOLED.get(arm, ()) else ():
+                    pools[arm].setdefault(m[u][1], []).append(m[u][0] - marks["plain"][u][0])
                 for name, keep in (("all", both), ("with_rule", [u for u in both if m[u][2]]), ("without_rule", [u for u in both if not m[u][2]])):
                     if keep and (task == 4 or name == "all"):
                         groups = {}
@@ -108,6 +112,8 @@ def main():
                         rows[arm][f"minus_plain_{name}"] = {"questions": len(keep), **interval(groups, level=args.level)}
         if rows:
             result["tasks"][str(task)] = rows
+    result["pooled_minus_plain"] = {arm: {"tasks": POOLED[arm], "questions": sum(map(len, g.values())), **interval(g, level=args.level)}
+                                    for arm, g in pools.items() if g}
     args.out.write_text(json.dumps(result, indent=1) + "\n")
     print(json.dumps(result, indent=1))
 

@@ -11,7 +11,7 @@
 2. I counted the public training answers and found that in 120 of 789 dialogues of its hardest task the right answer is a refusal, a third of the 360 that have a rule.
 3. So I built an agent that enforces the rule in code, repairs small mistakes in tool calls, and does not answer without evidence.
 4. Every part can be switched off, so I can measure what it adds.
-5. The main run is **not done yet**: I have no benchmark score, only tests and a made-up demo.
+5. First development run with a real 7B model: **rules in code gave 16 points more right answers** on questions with a rule. There is still no official benchmark score.
 
 ## 2. What VAKRA tests
 
@@ -192,9 +192,37 @@ flowchart LR
 - **It does not show accuracy.** The official judge scores the files after the run. Few blocked calls do not mean right answers.
 - A crash is counted, and then the runner handles it as before. State: tested with pretend questions, not used in a benchmark run yet.
 
+## 5b. First run with a real model
+
+![Rules in code add 16 points on questions with a rule; the other checks are not proven](docs/figures/development.png)
+
+**Setup:** Qwen2.5-7B (4-bit), the first 10 questions of each development domain, the same questions for every version. Our own fixed rules decide what is right, not the official judge.
+
+| Test, rule fixed before the run | Difference to the plain agent | Verdict |
+|---|---|---|
+| Rules in code, task 4, questions **with** a rule | **+16.2 points** [+6.9, +24.6] | **success** |
+| Same, questions **without** a rule (loss must stay under 2 points) | 0.0 | no harm |
+| Argument check, tasks 1 and 2 | +0.4 [-2.1, +2.5] | not proven |
+| Submit check, all four tasks | +1.7 [0.0, +3.6] | not proven: the interval touches zero |
+
+```mermaid
+flowchart LR
+    Q["Rule: do not<br/>use documents"] --> A["Plain agent:<br/>the model must remember it"] --> X["often uses a<br/>forbidden tool"]
+    Q --> B["Our agent:<br/>the forbidden tool is gone"] --> Y["finds another way<br/>or refuses"]
+```
+
+**What went wrong, and what it means**
+- **Refusals are the big weakness.** In tasks 2 and 3, no refusal was ever right, but the plain agent refused 61 of 195 and 69 of 105 questions. That is the next thing to fix.
+- **Multi-step questions are hard for a 7B model:** only 7% (plain) to 11% (everything on) right in task 3.
+- **Task 1 is incomplete.** Three versions got stuck in one huge table join, so I stopped the run. Task 1 has 60 to 120 questions per version, and task 2 has 155 to 195.
+  Differences use only questions that both versions reached. The average over all four tasks is therefore not reported.
+- **Some questions failed technically** (14 to 16 of 147 in task 4), mostly because the text was longer than the model can read. They count as wrong.
+- **Our scoring is simple.** It checks names and numbers, not words such as "more" or "less".
+- **Not tested:** the argument check alone on task 4.
+
 ## 6. Limits
 
-- **No benchmark score.** I do not know if any part helps with a real model.
+- **No official benchmark score.** Section 5b uses development questions and our own scoring. The untouched domains are still closed.
 - **Training answers only.** The test set may have fewer or more refusals.
 - **The evidence check is simple:** one tool result is enough. It does not check that the answer follows from the result.
 - **The topic check depends on the model.**
@@ -330,7 +358,8 @@ The final score is the plain average, so one more point counts the same in every
 > VAKRA is a benchmark where AI agents answer questions with thousands of tools. Some questions come with a rule, for example: do not use documents. Before building anything, I counted
 > the public training answers. In 120 of 789 dialogues the right answer was a refusal, a third of all dialogues with a rule. Published scores on such questions are very low. So I built an agent that
 > does not trust the model to remember the rule: the code removes forbidden tools. It also repairs small mistakes in tool calls and refuses to answer without evidence. Each part can be switched off, so I can
-> measure it. The success rules are fixed before the first run. I have not run the benchmark yet, so I do not claim a score.
+> measure it. I fixed the success rules before the first run. With a 7B model, rules in code gave 16 points more right answers on questions with a rule. My two other checks
+> are not proven. This was my own scoring on development questions, so I do not claim a benchmark score.
 
 **CV bullet points** (true today; add scores only after the run)
 
@@ -338,10 +367,11 @@ The final score is the plain average, so one more point counts the same in every
 - Analysed the public VAKRA training data and found that a third of the 360 dialogues with a tool-use rule (120 of 789 in total) require a refusal.
 - Measured tool retrieval on 2,580 public questions before any model run and raised the coverage of needed tools in multi-step questions from 64% to 97% by changing the list size.
 - Connected the agent to IBM's asynchronous benchmark runner through one small bridge, with tests that need no model and no containers.
+- Showed with a real 7B model that enforcing rules in code gives 16 points more right answers on development questions with a rule (98.75% interval 7 to 25).
 - Wrote an experiment plan with success rules, a split by domain and paired intervals before the first run.
 
 **Be ready for these follow-ups**
-- *"What is your score?"* None yet. The agent is built and tested, the benchmark run is planned.
+- *"What is your score?"* No official one yet. On development questions, rules in code gave +16 points where a rule exists, by my own scoring.
 - *"What was your part?"* Say openly that you worked with an AI assistant. Then explain one decision and its reason, for example why unknown rules block nothing.
 
 ## 9. Functions to explain line by line
