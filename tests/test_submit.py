@@ -3,6 +3,7 @@ import asyncio
 
 import pytest
 
+from vakra_agent.arguments import check_arguments
 from vakra_agent.loop import REFUSAL, Agent, Call, Reply, Settings, Tool
 from vakra_agent.submit import check_answer, unsupported_numbers
 
@@ -67,6 +68,19 @@ def test_the_check_stops_after_two_tries():
     assert stubborn.answer == "413" and stubborn.events[-1].startswith("kept")      # may be a correct sum, so it stays
     memory = play(Script(Reply("Maybe 400")))
     assert memory.answer == REFUSAL and memory.events.count("sent back: no evidence") == 2
+
+
+def test_giving_up_without_a_call_is_questioned_once():
+    tries = play(Script(Reply(REFUSAL), Reply(calls=[Call("get_loans", {"year": 2024})]), Reply("412")))
+    assert tries.answer == "412" and tries.events == ["sent back: gave up"]
+    stays = play(Script(Reply(REFUSAL)))
+    assert stays.answer == REFUSAL and stays.events == ["sent back: gave up"]
+
+
+def test_a_tool_name_is_not_a_value():
+    schema = {"type": "object", "properties": {"author": {"type": "string"}}}
+    assert "Call that tool first" in check_arguments(schema, {"author": "get_author"}, {"get_author"})[1][0]
+    assert check_arguments(schema, {"author": "Mira Olen"}, {"get_author"})[1] == []
 
 
 def test_the_check_can_be_switched_off():

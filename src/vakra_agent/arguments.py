@@ -33,8 +33,8 @@ def _kinds(field):
     return kinds
 
 
-def check_arguments(schema, arguments):
-    """Return (repaired arguments, list of problems in plain words)."""
+def check_arguments(schema, arguments, tool_names=()):
+    """Return (repaired arguments, list of problems in plain words). `tool_names`: a tool name is never a value."""
     fields, fixed, problems = schema.get("properties", {}), {}, []
     for name, value in arguments.items():
         if name not in fields:
@@ -58,6 +58,8 @@ def check_arguments(schema, arguments):
                 value = same[0]
             else:
                 problems.append(f"'{name}' must be one of {choices}")
+        if isinstance(value, str) and value in tool_names and value not in (choices or ()):
+            problems.append(f"'{name}' got the name of the tool '{value}'. Call that tool first, then use its result here")
         fixed[name] = value
     problems += [f"missing argument '{n}'" for n in schema.get("required", []) if n not in fixed]
     return fixed, problems

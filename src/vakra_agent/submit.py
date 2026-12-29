@@ -40,14 +40,17 @@ def is_error(result):
     return result.lstrip().lower().startswith("error")
 
 
-def check_answer(answer, results, given, refusal):
-    """`results`: texts of the tool results; `given`: question and earlier turns. Returns None or (kind, reason)."""
+def check_answer(answer, results, given, refusal, can_try=False):
+    """`results`: texts of the tool results; `given`: question and earlier turns. Returns None or (kind, reason).
+
+    `can_try`: allowed tools exist and none was called, so a refusal comes too early. The agent asks for this once only.
+    """
     if not answer.strip():
         return "empty", "The answer is empty."
     if _CALL_AS_TEXT.search(answer):
         return "tool call as text", "This is a tool call written as text. Make a real tool call, or write the answer in words."
     if answer.strip().rstrip(".").lower() == refusal.rstrip(".").lower():
-        return None
+        return ("gave up", "You did not try any tool. Call the tool that fits best. If it does not help, you can still refuse.") if can_try else None
     if not results:
         return "no evidence", f"No tool was used, so nothing supports this answer. Call a tool, or reply exactly: {refusal}"
     if all(map(is_error, results)):

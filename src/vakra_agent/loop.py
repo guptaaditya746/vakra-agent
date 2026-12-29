@@ -89,7 +89,8 @@ class Agent:
             reply = self.model.chat(messages, tools if len(sent) < cfg.max_calls else [])
             if not reply.calls or len(sent) >= cfg.max_calls:
                 answer = reply.text.strip()
-                failed = check_answer(answer, [r for _, r in sent], [question, *(m["content"] for m in history)], REFUSAL) \
+                can_try = bool(tools) and not sent and "sent back: gave up" not in events
+                failed = check_answer(answer, [r for _, r in sent], [question, *(m["content"] for m in history)], REFUSAL, can_try) \
                     if cfg.submit_tries else None
                 if failed is None or sent_back == cfg.submit_tries:
                     break
@@ -121,7 +122,7 @@ class Agent:
             events.append("blocked: tool not available")
             return f"Error: there is no tool '{call.name}'. Choose one of the given tools.", call
         if self.settings.check_arguments:
-            fixed, problems = check_arguments(by_name[call.name].parameters, call.arguments)
+            fixed, problems = check_arguments(by_name[call.name].parameters, call.arguments, by_name)
             if problems:
                 events.append("blocked: wrong arguments")
                 return "Error: " + "; ".join(problems), call

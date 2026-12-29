@@ -69,6 +69,15 @@ The two halves are fixed in `results/domain_split.json`; the order comes from a 
 - Experiments 2 to 4b are four tests, so each interval is widened (98.75% instead of 95%). 4b was added on 29 December 2026, before any run with a real model.
 - Failures are reported in the same table.
 
+### First development run (written on 29 December 2026, before it started)
+
+- **What:** the versions `plain`, `policy` (task 4 only), `arguments`, `submit` and `full` on the first 10 questions of each development domain.
+- **Model:** Qwen2.5-7B-Instruct, 4-bit version, temperature 0, one server for all versions.
+- **Scoring:** fixed rules in `scripts/compare_arms.py`, because the official judge does not fit on our GPU. So these are **not** benchmark scores.
+- **Use:** the success rules above are applied, but a "yes" here only earns a place in the final check on the untouched domains.
+- **Known before the start:** one question per task was tried on the domain `disney`. It led to two new checks: a tool name used as a value (part of `arguments`),
+  and giving up without any call (part of `submit`). `disney` stays in the development half.
+
 ## Risks
 
 - **Refusing too often.** In the public training answers, a rule "only use documents" always led to a refusal (58 of 58). An agent could learn to refuse
