@@ -122,7 +122,16 @@ flowchart LR
 
 - A number that still fails at the end **stays**, because it can be a correct sum or count.
 - **Limit:** the check finds numbers without a source. It does not notice a wrong name, or a real number used for the wrong thing.
-- **Not measured yet:** how often it sends back a correct answer.
+
+![Submit check on training answers](docs/figures/submit_check.png)
+
+**Does the check do harm?** I tested it on correct training answers with their own tool results, without any AI model.
+It sends back 2 to 4% of them. This costs one more try, not the answer, because a number that keeps failing stays.
+**Does it help?** I swapped in the answer of another question. The check caught 98 to 99% of these wrong numbers in tasks 1 to 3, but only 70% in task 4:
+documents contain many numbers, so a wrong one is more often in there by chance.
+
+- Read from the smallest files of each task (28 to 37 domains), so the largest domains are missing.
+- A swapped answer is an easy mistake to find. A real model can make harder ones, so expect less in the real run.
 
 ### What the demo shows
 

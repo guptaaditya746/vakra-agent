@@ -1,0 +1,49 @@
+{
+ "what": "submit check on the smallest public training files, totals only",
+ "tasks": {
+  "capability_1_bi_apis": {
+   "domains": 32,
+   "domains_in_all": 33,
+   "correct": 1264,
+   "correct_rejected": 53,
+   "with_number": 717,
+   "with_number_rejected": 53,
+   "wrong_number": 710,
+   "wrong_number_caught": 702,
+   "empty_or_refusal": 1
+  },
+  "capability_2_dashboard_apis": {
+   "domains": 37,
+   "domains_in_all": 40,
+   "correct": 1575,
+   "correct_rejected": 47,
+   "with_number": 1066,
+   "with_number_rejected": 47,
+   "wrong_number": 1059,
+   "wrong_number_caught": 1041,
+   "empty_or_refusal": 1
+  },
+  "capability_3_multihop_reasoning": {
+   "domains": 28,
+   "domains_in_all": 28,
+   "correct": 339,
+   "correct_rejected": 9,
+   "with_number": 280,
+   "with_number_rejected": 9,
+   "wrong_number": 262,
+   "wrong_number_caught": 257,
+   "empty_or_refusal": 0
+  },
+  "capability_4_multiturn": {
+   "domains": 32,
+   "domains_in_all": 36,
+   "correct": 1352,
+   "correct_rejected": 21,
+   "with_number": 777,
+   "with_number_rejected": 21,
+   "wrong_number": 777,
+   "wrong_number_caught": 546,
+   "empty_or_refusal": 116
+  }
+ }
+}
