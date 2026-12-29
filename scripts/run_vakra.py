@@ -9,6 +9,7 @@ Needs: the VAKRA containers with their data, and a chat server that speaks the O
 """
 import argparse
 import asyncio
+import dataclasses
 import json
 import os
 import sys
@@ -33,7 +34,7 @@ ARMS = {  # one part at a time, so each effect can be measured; "official" is VA
 }
 
 
-def connect(vakra, arm, on_result=None):
+def connect(vakra, settings, on_result=None):
     """Import VAKRA's runner and make it build our agent. For task 1, the tool list is read again for every question."""
     os.chdir(vakra)  # VAKRA finds its data and config relative to its own folder
     sys.path.insert(0, str(vakra))
@@ -53,7 +54,7 @@ def connect(vakra, arm, on_result=None):
 
     def build(capability_id, llm, tools, *_, **__):
         agent_class = make_agent_class(runner.LangGraphReActAgent, AgentResponse, refresh if capability_id == 1 else None, on_result)
-        return agent_class(llm, tools, ARMS[arm])
+        return agent_class(llm, tools, settings)
 
     runner.MCPToolWrapper, runner._get_agent = Wrapper, build
     return runner
@@ -70,11 +71,13 @@ def main():
     parser.add_argument("--model", default="none")
     parser.add_argument("--base-url", default="http://localhost:8000/v1")
     parser.add_argument("--arm", choices=ARMS, default="full")
+    parser.add_argument("--shortlist", type=int, help="the same number of tools for every arm, for models that cannot read the full list")
     parser.add_argument("--out", type=Path, default=ROOT / "runs")
     parser.add_argument("--wandb", action="store_true")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     base = args.out.resolve()
+    settings = ARMS[args.arm] if args.shortlist is None else dataclasses.replace(ARMS[args.arm], shortlist_size=args.shortlist)
     live = {}  # the W&B run and the counter of the current task
 
     def on_result(result, seconds):
@@ -85,7 +88,7 @@ def main():
     for task, name in folders.items():  # VAKRA reads these variables when it is imported
         os.environ.setdefault(f"CAPABILITY_{task}_DIR", str(args.vakra.resolve() / "data" / args.split / f"capability_{task}_{name}"))
     mcp_config = Path(args.mcp_config).resolve() if args.mcp_config else None
-    runner = connect(args.vakra.resolve(), args.arm, on_result)
+    runner = connect(args.vakra.resolve(), settings, on_result)
     if args.check:
         print("connected: VAKRA's runner builds our agent. Nothing was run.")
         return
@@ -95,7 +98,7 @@ def main():
     for task in args.task:
         out = base / f"task{task}_{args.arm}"
         if args.wandb:
-            config = {"task": task, "arm": args.arm, "model": args.model, "max_samples_per_domain": args.max_samples, **vars(ARMS[args.arm])}
+            config = {"task": task, "arm": args.arm, "model": args.model, "max_samples_per_domain": args.max_samples, **vars(settings)}
             live.update(run=dashboard.start(f"task {task}: {args.arm}, {args.model}", f"task {task}", config), counter=dashboard.Counter())
         asyncio.run(runner.run_capability(task, configs[task], output_dir=str(out), domains=args.domain, max_samples_per_domain=args.max_samples))
         files = [f for f in sorted(out.glob("*.json")) if not f.name.endswith("_tools.json")]

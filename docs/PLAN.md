@@ -73,6 +73,8 @@ The two halves are fixed in `results/domain_split.json`; the order comes from a 
 
 - **What:** the versions `plain`, `policy` (task 4 only), `arguments`, `submit` and `full` on the first 10 questions of each development domain.
 - **Model:** Qwen2.5-7B-Instruct, 4-bit version, temperature 0, one server for all versions.
+- **Changed after two minutes, before any score was looked at:** the full tool list is longer than this model can read (32,768 tokens), so most questions failed in every
+  version without a shortlist. Now every version sees the same 80 tools (`--shortlist 80`). So this run says nothing about the shortlist itself (experiment 4).
 - **Scoring:** fixed rules in `scripts/compare_arms.py`, because the official judge does not fit on our GPU. So these are **not** benchmark scores.
 - **Use:** the success rules above are applied, but a "yes" here only earns a place in the final check on the untouched domains.
 - **Known before the start:** one question per task was tried on the domain `disney`. It led to two new checks: a tool name used as a value (part of `arguments`),
