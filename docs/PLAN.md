@@ -28,7 +28,8 @@ The final score is the plain average of the four tasks. A task that we skip woul
 
 - [ ] **Register** for the evaluation data ([form](https://forms.gle/2MLpxaU1kcD1SbCm7)) and join the mailing list. Only the participant can do this.
 - [ ] **Find a machine that can run the containers.** VAKRA needs Docker or Podman, at least 8 GB of memory for them, and about 35 GB of disk.
-      On a shared cluster without user namespaces, Podman may not work. Then use a private machine or a cloud VM.
+      On a shared cluster, Podman may not work. Then `scripts/local_servers.py` starts the same tool servers as normal processes.
+      Tried on 29 December 2026: all four tasks ran from question to result file with a pretend model. The servers need `mcp<2` and `sentence-transformers>=5`.
 - [ ] **Make the task 1 table for the training questions.** VAKRA's server looks up every question in `environment/configs/mcp_tool_universe_id_mapping.yaml`.
       None of the 1,324 training questions is in it. Their script `generate_task_1_tool_universe_mapping.py` builds the table from answer files, but it reads
       the test folder: point it at the training folder, in the separate VAKRA checkout.
@@ -60,10 +61,11 @@ half of the domains for choosing settings, the other half for one final check. T
 | 2 | **Do rules in code help on task 4?** | `policy` against `plain` | more right answers on questions with a rule, 95% interval above zero, **and** no loss above 2 points on questions without a rule |
 | 3 | Does the argument check help? | `arguments` against `plain`, tasks 1 to 3 | interval above zero on tasks 1 and 2 together |
 | 4 | Do fewer tools help? | `shortlist` (80 tools) against `plain`, tasks 2 and 3 together | interval above zero. Also report how often all needed tools were in the list |
+| 4b | Does the submit check help? | `submit` against `plain`, all four tasks | interval above zero. Also report how often a correct answer was sent back |
 | 5 | Does everything together hold? | `full` against baseline, on the unused half of the domains | average of the four tasks higher, interval above zero |
 
 - Intervals draw whole **domains** again and again, not single questions.
-- Experiments 2 to 4 are three tests, so each interval is widened (98.3% instead of 95%).
+- Experiments 2 to 4b are four tests, so each interval is widened (98.75% instead of 95%). 4b was added on 29 December 2026, before any run with a real model.
 - Failures are reported in the same table.
 
 ## Risks

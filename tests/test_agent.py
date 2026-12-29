@@ -59,7 +59,7 @@ def test_a_broken_tool_becomes_a_message():
 def test_history_and_context_reach_the_model():
     class Look(Script):
         def chat(self, messages, tools):
-            self.messages = list(messages)
+            self.messages = getattr(self, "messages", None) or list(messages)  # the first request; later ones hold sent-back answers
             return Reply("x")
 
     model = Look()

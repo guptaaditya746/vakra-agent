@@ -5,6 +5,7 @@ from dataclasses import dataclass, field, replace
 from .arguments import check_arguments
 from .policy import filter_tools, parse_policy
 from .shortlist import shortlist
+from .submit import check_answer
 
 REFUSAL = "I can not answer."  # the wording of the public training answers
 SYSTEM = """You answer questions with tools.
@@ -44,6 +45,7 @@ class Settings:
     check_arguments: bool = True
     refuse_without_evidence: bool = True
     max_calls: int = 15           # training answers need up to 12; the official judge reads at most the last 20 results
+    submit_tries: int = 2         # how often an answer that fails the submit check goes back to the model; 0 = no check
 
 
 @dataclass
@@ -82,12 +84,20 @@ class Agent:
         by_name = {t.name: t for t in tools}
         system = "\n\n".join(x for x in (SYSTEM, context, f"Rule for tools: {rule}" if rule and rule.strip() else "") if x)
         messages = [{"role": "system", "content": system}, *history, {"role": "user", "content": question}]
-        seen, answer = set(), ""
+        seen, answer, sent_back, failed = set(), "", 0, None
         for _ in range(2 * cfg.max_calls):
             reply = self.model.chat(messages, tools if len(sent) < cfg.max_calls else [])
             if not reply.calls or len(sent) >= cfg.max_calls:
                 answer = reply.text.strip()
-                break
+                failed = check_answer(answer, [r for _, r in sent], [question, *(m["content"] for m in history)], REFUSAL) \
+                    if cfg.submit_tries else None
+                if failed is None or sent_back == cfg.submit_tries:
+                    break
+                sent_back += 1
+                events.append(f"sent back: {failed[0]}")
+                messages += [{"role": "assistant", "content": answer},
+                             {"role": "user", "content": f"Your answer was not accepted. {failed[1]}"}]
+                continue
             call = reply.calls[0]
             messages.append({"role": "assistant", "content": reply.text, "calls": [call]})
             result, call = await self._one_call(call, by_name, seen, events)
@@ -95,6 +105,11 @@ class Agent:
                 result = await self._send(call)
                 sent.append((call, result))
             messages.append({"role": "tool", "content": result, "call_id": call.id, "name": call.name})
+        if failed and failed[0] == "unknown number":  # it may be a correct sum or count, so the answer stays
+            events.append("kept: number not found in the results")
+        elif failed:
+            events.append(f"refused: {failed[0]}")
+            answer = REFUSAL
         if cfg.refuse_without_evidence and not sent and answer != REFUSAL:
             events.append("refused: no tool result supports an answer")
             answer = REFUSAL

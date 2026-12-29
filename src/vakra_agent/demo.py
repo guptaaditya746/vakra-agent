@@ -93,10 +93,10 @@ CASES = [
 ]
 
 VERSIONS = {
-    "Plain loop": Settings(False, 0, False, False),
-    "+ rule in code": Settings(True, 0, False, False),
-    "+ argument check": Settings(True, 0, True, False),
-    "+ no evidence, no answer": Settings(True, 0, True, True),
+    "Plain loop": Settings(False, 0, False, False, submit_tries=0),
+    "+ rule in code": Settings(True, 0, False, False, submit_tries=0),
+    "+ argument check": Settings(True, 0, True, False, submit_tries=0),
+    "+ no evidence, no answer": Settings(True, 0, True, True, submit_tries=0),
 }
 
 

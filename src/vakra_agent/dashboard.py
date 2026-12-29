@@ -3,7 +3,7 @@
 Switched on with `--wandb` in scripts/run_vakra.py. Needs: pip install wandb, and a login (`wandb login` or WANDB_API_KEY).
 """
 PROJECT = "vakra-agent"
-KINDS = ("blocked", "repaired", "refused")  # what the safety parts can do, see loop.py
+KINDS = ("blocked", "repaired", "sent back", "refused")  # what the safety parts can do, see loop.py
 
 
 class Counter:
@@ -26,7 +26,7 @@ class Counter:
                 self.with_event[kind] += any(e.startswith(kind) for e in result.events)
         n = self.questions
         return {"questions": n, "crashed": self.crashed, "seconds_last": seconds, "seconds_mean": self.seconds / n,
-                "tool_calls_mean": self.calls / n, **{f"share_{k}": v / n for k, v in self.with_event.items()}}
+                "tool_calls_mean": self.calls / n, **{f"share_{k.replace(' ', '_')}": v / n for k, v in self.with_event.items()}}
 
 
 def start(name, group, config):

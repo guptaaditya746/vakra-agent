@@ -24,10 +24,11 @@ from vakra_agent.model import ChatModel  # noqa: E402
 from vakra_agent.records import check_records  # noqa: E402
 
 ARMS = {  # one part at a time, so each effect can be measured; "official" is VAKRA's own agent
-    "plain": Settings(False, 0, False, False),
-    "policy": Settings(True, 0, False, True),
-    "shortlist": Settings(False, 80, False, False),
-    "arguments": Settings(False, 0, True, False),
+    "plain": Settings(False, 0, False, False, submit_tries=0),
+    "policy": Settings(True, 0, False, True, submit_tries=0),
+    "shortlist": Settings(False, 80, False, False, submit_tries=0),
+    "arguments": Settings(False, 0, True, False, submit_tries=0),
+    "submit": Settings(False, 0, False, False, submit_tries=2),
     "full": Settings(),
 }
 
@@ -63,7 +64,9 @@ def main():
     parser.add_argument("--vakra", type=Path, required=True)
     parser.add_argument("--task", type=int, nargs="+", choices=(1, 2, 3, 4), default=[1, 2, 3, 4])
     parser.add_argument("--domain", action="append")
-    parser.add_argument("--max-samples", type=int)
+    parser.add_argument("--max-samples", type=int, help="questions per domain")
+    parser.add_argument("--split", choices=("test", "train"), default="test")
+    parser.add_argument("--mcp-config", help="other server config, for example from scripts/local_servers.py")
     parser.add_argument("--model", default="none")
     parser.add_argument("--base-url", default="http://localhost:8000/v1")
     parser.add_argument("--arm", choices=ARMS, default="full")
@@ -78,13 +81,17 @@ def main():
         if live:
             live["run"].log(live["counter"].add(result, seconds))
 
+    folders = {1: "bi_apis", 2: "dashboard_apis", 3: "multihop_reasoning", 4: "multiturn"}
+    for task, name in folders.items():  # VAKRA reads these variables when it is imported
+        os.environ.setdefault(f"CAPABILITY_{task}_DIR", str(args.vakra.resolve() / "data" / args.split / f"capability_{task}_{name}"))
+    mcp_config = Path(args.mcp_config).resolve() if args.mcp_config else None
     runner = connect(args.vakra.resolve(), args.arm, on_result)
     if args.check:
         print("connected: VAKRA's runner builds our agent. Nothing was run.")
         return
     model = ChatModel(args.model, args.base_url)
     runner.create_llm = lambda **_: model
-    configs = runner.load_mcp_config(runner.DEFAULT_MCP_CONFIG)
+    configs = runner.load_mcp_config(mcp_config or runner.DEFAULT_MCP_CONFIG)
     for task in args.task:
         out = base / f"task{task}_{args.arm}"
         if args.wandb:

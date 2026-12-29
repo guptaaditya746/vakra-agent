@@ -99,6 +99,31 @@ Only safe repairs are done in silence. Everything else goes back to the model as
 
 If no tool was called, the answer comes from the model's memory. The scorer does not accept that. The agent then answers "I can not answer."
 
+### 4e. The submit check: a wrong answer goes back
+
+Fixed rules in code look at every answer before it counts. If a rule fails, the model gets the reason and can try again, at most twice.
+
+```mermaid
+flowchart LR
+    M["Model hands in<br/>an answer"] --> C{"Submit check<br/>code, no AI"}
+    C -- passes --> O["Answer goes out"]
+    C -- "fails: reason<br/>goes back" --> M
+    C -- "failed three times" --> L{"Which rule?"}
+    L -- "number not found" --> O
+    L -- "any other rule" --> R["I can not answer"]
+```
+
+| Sent back if | Reason that the model reads (short form) |
+|---|---|
+| the answer is empty | "The answer is empty" |
+| a tool call was written as text | "Make a real tool call" |
+| no tool was used, or every call failed | "Nothing supports this answer" |
+| a number is in no tool result and not in the question | "No tool result contains: 413" |
+
+- A number that still fails at the end **stays**, because it can be a correct sum or count.
+- **Limit:** the check finds numbers without a source. It does not notice a wrong name, or a real number used for the wrong thing.
+- **Not measured yet:** how often it sends back a correct answer.
+
 ### What the demo shows
 
 ![Demo](docs/figures/demo.png)
