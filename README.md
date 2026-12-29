@@ -1,5 +1,7 @@
 <h1 align="center">VAKRA Agent</h1>
 
+[Research guide](research/README.md) · [Paper draft](research/manuscript.md) · [Remote runs](research/REMOTE.md)
+
 <p align="center"><i>Can a tool-using AI agent follow written rules, and say "I can not answer" when the rules leave it no way?</i></p>
 
 <p align="center"><img alt="SemEval 2027: Task 11" src="https://img.shields.io/badge/SemEval%202027-Task%2011-4c6ef5"> <img alt="status: prepared, main run not done" src="https://img.shields.io/badge/status-prepared,%20main%20run%20not%20done-orange"> <img alt="python: 3.11+" src="https://img.shields.io/badge/python-3.11+-3776ab"></p>

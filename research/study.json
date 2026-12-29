@@ -1,0 +1,15 @@
+{
+  "project": "vakra-agent",
+  "title": "Tool selection under constraints",
+  "parameter": "refresh interval in calls",
+  "grid": [
+    1,
+    2,
+    4
+  ],
+  "metric": "task accuracy",
+  "direction": "max",
+  "group": "domain",
+  "baseline": "static shortlist of 80",
+  "candidate": "refreshed shortlist"
+}
